@@ -43,8 +43,8 @@ usage() {
   -h, --help      显示帮助
 
 环境变量:
-  MODELS_DIR           模型目录。未设置时依次查找 ComfyUI/models、/models、
-                       /workspace/models、~/models 中已完整的一个；都不完整时
+  MODELS_DIR           模型目录。未设置时依次查找 ComfyUI/models、/models/local-inpainting、
+                       /models、/workspace/models、~/models 中已完整的一个；都不完整时
                        下载到 /workspace/models（不存在则 ~/models）
   COMFYUI_DIR          ComfyUI 安装目录（默认 /workspace/ComfyUI）
   HF_ENDPOINT          Hugging Face 镜像（默认 https://hf-mirror.com）
@@ -113,7 +113,7 @@ resolve_models_dir() {
 
     [[ -n "${MODELS_DIR:-}" ]] && return
 
-    for dir in "${COMFYUI_DIR}/models" /models /workspace/models "${HOME}/models"; do
+    for dir in "${COMFYUI_DIR}/models" /models/local-inpainting /models /workspace/models "${HOME}/models"; do
         if all_present "$dir"; then
             MODELS_DIR="$dir"
             return
