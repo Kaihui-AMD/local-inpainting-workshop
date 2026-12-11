@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-COMFYUI_DIR="${COMFYUI_DIR:-/workspace/ComfyUI}"
+if [[ -z "${COMFYUI_DIR:-}" ]]; then
+    if [[ -f /opt/ComfyUI/main.py ]]; then COMFYUI_DIR=/opt/ComfyUI; else COMFYUI_DIR=/workspace/ComfyUI; fi
+fi
 CUSTOM_NODES_DIR="${COMFYUI_DIR}/custom_nodes"
 
 die() {

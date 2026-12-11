@@ -24,10 +24,15 @@ from typing import Optional, Dict, Any, List, Tuple
 import numpy as np
 import requests
 from PIL import Image
-import gradio as gr
+
+os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
+import gradio as gr  # noqa: E402
 
 
-COMFYUI_DIR = os.environ.get("COMFYUI_DIR", "/workspace/ComfyUI")
+COMFYUI_DIR = os.environ.get(
+    "COMFYUI_DIR",
+    "/opt/ComfyUI" if os.path.isfile("/opt/ComfyUI/main.py") else "/workspace/ComfyUI",
+)
 COMFYUI_PYTHON = os.environ.get(
     "COMFYUI_PYTHON", "/opt/venv/bin/python"
 )

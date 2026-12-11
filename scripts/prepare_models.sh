@@ -2,7 +2,10 @@
 set -Eeuo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-COMFYUI_DIR="${COMFYUI_DIR:-/workspace/ComfyUI}"
+# 镜像里的 ComfyUI 在 /opt/ComfyUI；SSH 会话可能不带 COMFYUI_DIR，所以优先用它
+if [[ -z "${COMFYUI_DIR:-}" ]]; then
+    if [[ -f /opt/ComfyUI/main.py ]]; then COMFYUI_DIR=/opt/ComfyUI; else COMFYUI_DIR=/workspace/ComfyUI; fi
+fi
 HF_ENDPOINT="${HF_ENDPOINT:-https://hf-mirror.com}"
 HF_ENDPOINT="${HF_ENDPOINT%/}"
 MODELSCOPE_ENDPOINT="${MODELSCOPE_ENDPOINT:-https://www.modelscope.cn}"
@@ -15,14 +18,15 @@ LINK=1
 VERIFY=0
 WRITE_SHA256=0
 
-# 相对路径与 ComfyUI/models 下的目录结构一致
+# 相对路径与 ComfyUI/models 下的目录结构一致。每个文件固定到上游仓库的一个 commit，
+# 内容再由 scripts/models.sha256 校验
 MODELS=(
-    "diffusion_models/Qwen-Image-Edit-2511-FP8_e4m3fn.safetensors|${MODELSCOPE_ENDPOINT}/models/1038lab/Qwen-Image-Edit-2511-FP8/resolve/master/Qwen-Image-Edit-2511-FP8_e4m3fn.safetensors"
-    "text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors|${HF_ENDPOINT}/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors"
-    "loras/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors|${HF_ENDPOINT}/lightx2v/Qwen-Image-Edit-2511-Lightning/resolve/main/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
-    "vae/qwen_image_vae.safetensors|${HF_ENDPOINT}/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors"
-    "RMBG/BEN2/BEN2_Base.pth|${HF_ENDPOINT}/1038lab/BEN2/resolve/main/BEN2_Base.pth"
-    "RMBG/BEN2/BEN2.py|${HF_ENDPOINT}/1038lab/BEN2/resolve/main/BEN2.py"
+    "diffusion_models/Qwen-Image-Edit-2511-FP8_e4m3fn.safetensors|${MODELSCOPE_ENDPOINT}/models/1038lab/Qwen-Image-Edit-2511-FP8/resolve/f06b43fe21ee8a1ec3f072ad671db3bea70888e2/Qwen-Image-Edit-2511-FP8_e4m3fn.safetensors"
+    "text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors|${HF_ENDPOINT}/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/1405a2b738c29b890cf6d03fc038d8d3e92eeed7/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors"
+    "loras/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors|${HF_ENDPOINT}/lightx2v/Qwen-Image-Edit-2511-Lightning/resolve/107d238d68b8387e32843d0b4a2e24ceb0d3ad86/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
+    "vae/qwen_image_vae.safetensors|${HF_ENDPOINT}/Comfy-Org/Qwen-Image_ComfyUI/resolve/1f12b17be14c89b026c51a91d67c32f84bb047bc/split_files/vae/qwen_image_vae.safetensors"
+    "RMBG/BEN2/BEN2_Base.pth|${HF_ENDPOINT}/1038lab/BEN2/resolve/7e1bfdf0b53c9d93d82ed2bccf240ba33b3aed38/BEN2_Base.pth"
+    "RMBG/BEN2/BEN2.py|${HF_ENDPOINT}/1038lab/BEN2/resolve/7e1bfdf0b53c9d93d82ed2bccf240ba33b3aed38/BEN2.py"
 )
 MODEL_FILES=()
 for entry in "${MODELS[@]}"; do
@@ -46,7 +50,7 @@ usage() {
   MODELS_DIR           模型目录。未设置时依次查找 ComfyUI/models、/models/local-inpainting、
                        /models、/workspace/models、~/models 中已完整的一个；都不完整时
                        下载到 /workspace/models（不存在则 ~/models）
-  COMFYUI_DIR          ComfyUI 安装目录（默认 /workspace/ComfyUI）
+  COMFYUI_DIR          ComfyUI 安装目录（默认 /opt/ComfyUI，不存在时 /workspace/ComfyUI）
   HF_ENDPOINT          Hugging Face 镜像（默认 https://hf-mirror.com）
   MODELSCOPE_ENDPOINT  ModelScope 地址（默认 https://www.modelscope.cn）
   ARIA2_CONNECTIONS    aria2c 单文件连接数（默认 16）

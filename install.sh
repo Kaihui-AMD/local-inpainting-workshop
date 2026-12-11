@@ -4,7 +4,9 @@ set -Eeuo pipefail
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKSPACE="${WORKSPACE:-/workspace}"
 VENV_DIR="${VENV_DIR:-/opt/venv}"
-COMFYUI_DIR="${COMFYUI_DIR:-${WORKSPACE}/ComfyUI}"
+if [[ -z "${COMFYUI_DIR:-}" ]]; then
+    if [[ -f /opt/ComfyUI/main.py ]]; then COMFYUI_DIR=/opt/ComfyUI; else COMFYUI_DIR="${WORKSPACE}/ComfyUI"; fi
+fi
 HF_ENDPOINT="${HF_ENDPOINT:-https://hf-mirror.com}"
 SKIP_MODELS="${SKIP_MODELS:-0}"
 PYTHON="${VENV_DIR}/bin/python"
